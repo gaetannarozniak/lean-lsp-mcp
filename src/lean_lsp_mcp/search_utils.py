@@ -94,7 +94,7 @@ def lean_local_search(
         "-g",
         "!.lake/build/**",
         pattern,
-        str(root),
+        str(root)+".lake",
     ]
 
     if lean_src := _get_lean_src_search_path():
