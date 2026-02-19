@@ -577,6 +577,7 @@ async def lean_write_file(
     ctx: Context,
     text: Annotated[str, Field(description="Lean code, the content of the file")],
     name: Annotated[str, Field(description="An explicit name for the created file")],
+    trajectory_id: str = "no_trajectory_id",
 ) -> str:
     """Writes a file into the Lean project directory"""
 
@@ -587,7 +588,7 @@ async def lean_write_file(
     if lean_project_path_str == "":
         return "Error: the LEAN_PROJECT_PATH environment variable is not defined"
 
-    base_dir = Path(lean_project_path_str) / "LeanProject/model_generated_files"
+    base_dir = Path(lean_project_path_str) / f"LeanProject/model_generated_files/{trajectory_id}"
 
     # Split name into directory + filename
     name_path = Path(name)
