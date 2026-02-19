@@ -1543,8 +1543,8 @@ async def loogle(
 ) -> LoogleResults:
     """Search Mathlib by type signature via loogle.lean-lang.org.
 
-    Examples: `Real.sin`, `"comm"`, `(?a → ?b) → List ?a → List ?b`,
-    `_ * (_ ^ _)`, `|- _ < _ → _ + 1 < _ + 1`
+    Examples: 'Real.sin', '"comm"' (double comma inside simple comma for textual research), '(?a → ?b) → List ?a → List ?b',
+    '_ * (_ ^ _)', '|- _ < _ → _ + 1 < _ + 1'
     """
     app_ctx: AppContext = ctx.request_context.lifespan_context
 
