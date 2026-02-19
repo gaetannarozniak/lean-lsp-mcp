@@ -86,6 +86,34 @@ from lean_lsp_mcp.utils import (
 DIAGNOSTIC_SEVERITY: Dict[int, str] = {1: "error", 2: "warning", 3: "info", 4: "hint"}
 
 
+def tool_timer(func):
+    """Decorator to measure and print execution time of tool calls."""
+    if asyncio.iscoroutinefunction(func):
+        @functools.wraps(func)
+        async def async_wrapper(*args, **kwargs):
+            tool_name = func.__name__
+            start_time = time.time()
+            try:
+                result = await func(*args, **kwargs)
+                return result
+            finally:
+                elapsed_time = time.time() - start_time
+                print(f"[TIMING] Tool '{tool_name}' completed in {elapsed_time:.3f}s", flush=True)
+        return async_wrapper
+    else:
+        @functools.wraps(func)
+        def sync_wrapper(*args, **kwargs):
+            tool_name = func.__name__
+            start_time = time.time()
+            try:
+                result = func(*args, **kwargs)
+                return result
+            finally:
+                elapsed_time = time.time() - start_time
+                print(f"[TIMING] Tool '{tool_name}' completed in {elapsed_time:.3f}s", flush=True)
+        return sync_wrapper
+
+
 async def _urlopen_json(req: urllib.request.Request, timeout: float):
     """Run urllib.request.urlopen in a worker thread to avoid blocking the event loop."""
     ssl_ctx = ssl.create_default_context(cafile=certifi.where())
@@ -414,6 +442,7 @@ def parse_search_replace_blocks(patch_content):
     return matches
 
 @mcp.tool("lean_apply_diff")
+@tool_timer
 def lean_apply_diff(
     file_path: str = Field(description="The path to the file to patch"),
     patch_content: str = Field(
@@ -491,6 +520,7 @@ def lean_apply_diff(
         raise RuntimeError(f"Failed to apply patch: {str(e)}")
 
 @mcp.tool("lean_regex_in_file")
+@tool_timer
 def lean_regex_in_file(
     file_path: str,
     regex: str,
@@ -542,6 +572,7 @@ def lean_regex_in_file(
         openWorldHint=False,
     ),
 )
+@tool_timer
 async def lean_write_file(
     ctx: Context,
     text: Annotated[str, Field(description="Lean code, the content of the file")],
@@ -589,6 +620,7 @@ async def lean_write_file(
         openWorldHint=False,
     ),
 )
+@tool_timer
 async def lsp_build(
     ctx: Context,
     lean_project_path: Annotated[
@@ -710,6 +742,7 @@ async def lsp_build(
     ),
 )
 @deprecated
+@tool_timer
 def file_contents(
     ctx: Context,
     file_path: Annotated[str, Field(description="Absolute path to Lean file")],
@@ -747,6 +780,7 @@ def file_contents(
         openWorldHint=False,
     ),
 )
+@tool_timer
 def file_outline(
     ctx: Context,
     file_path: Annotated[str, Field(description="Absolute path to Lean file")],
@@ -838,6 +872,7 @@ def _process_diagnostics(
         openWorldHint=False,
     ),
 )
+@tool_timer
 def diagnostic_messages(
     ctx: Context,
     file_path: Annotated[str, Field(description="Absolute path to Lean file")],
@@ -891,6 +926,7 @@ def diagnostic_messages(
         openWorldHint=False,
     ),
 )
+@tool_timer
 def goal(
     ctx: Context,
     file_path: Annotated[str, Field(description="Absolute path to Lean file")],
@@ -951,6 +987,7 @@ def goal(
         openWorldHint=False,
     ),
 )
+@tool_timer
 def term_goal(
     ctx: Context,
     file_path: Annotated[str, Field(description="Absolute path to Lean file")],
@@ -998,6 +1035,7 @@ def term_goal(
         openWorldHint=False,
     ),
 )
+@tool_timer
 def hover(
     ctx: Context,
     file_path: Annotated[str, Field(description="Absolute path to Lean file")],
@@ -1046,6 +1084,7 @@ def hover(
         openWorldHint=False,
     ),
 )
+@tool_timer
 def completions(
     ctx: Context,
     file_path: Annotated[str, Field(description="Absolute path to Lean file")],
@@ -1121,6 +1160,7 @@ def completions(
         openWorldHint=False,
     ),
 )
+@tool_timer
 def declaration_file(
     ctx: Context,
     file_path: Annotated[str, Field(description="Absolute path to Lean file")],
@@ -1281,6 +1321,7 @@ def _multi_attempt_lsp(
         openWorldHint=False,
     ),
 )
+@tool_timer
 async def multi_attempt(
     ctx: Context,
     file_path: Annotated[str, Field(description="Absolute path to Lean file")],
@@ -1309,6 +1350,7 @@ async def multi_attempt(
         openWorldHint=False,
     ),
 )
+@tool_timer
 def run_code(
     ctx: Context,
     code: Annotated[str, Field(description="Self-contained Lean code with imports")],
@@ -1381,6 +1423,7 @@ class LocalSearchError(Exception):
         openWorldHint=False,
     ),
 )
+@tool_timer
 async def local_search(
     ctx: Context,
     query: Annotated[str, Field(description="Declaration name or prefix")],
@@ -1438,6 +1481,7 @@ async def local_search(
     ),
 )
 @rate_limited("leansearch", max_requests=3, per_seconds=30)
+@tool_timer
 async def leansearch(
     ctx: Context,
     query: Annotated[str, Field(description="Natural language or Lean term query")],
@@ -1488,6 +1532,7 @@ async def leansearch(
         openWorldHint=True,
     ),
 )
+@tool_timer
 async def loogle(
     ctx: Context,
     query: Annotated[
@@ -1557,6 +1602,7 @@ async def loogle(
     ),
 )
 @rate_limited("leanfinder", max_requests=10, per_seconds=30)
+@tool_timer
 async def leanfinder(
     ctx: Context,
     query: Annotated[str, Field(description="Mathematical concept or proof state")],
@@ -1610,6 +1656,7 @@ async def leanfinder(
     ),
 )
 @rate_limited("lean_state_search", max_requests=3, per_seconds=30)
+@tool_timer
 async def state_search(
     ctx: Context,
     file_path: Annotated[str, Field(description="Absolute path to Lean file")],
@@ -1661,6 +1708,7 @@ async def state_search(
     ),
 )
 @rate_limited("hammer_premise", max_requests=3, per_seconds=30)
+@tool_timer
 async def hammer_premise(
     ctx: Context,
     file_path: Annotated[str, Field(description="Absolute path to Lean file")],
@@ -1722,6 +1770,7 @@ async def hammer_premise(
         openWorldHint=False,
     ),
 )
+@tool_timer
 async def profile_proof(
     ctx: Context,
     file_path: Annotated[str, Field(description="Absolute path to Lean file")],
