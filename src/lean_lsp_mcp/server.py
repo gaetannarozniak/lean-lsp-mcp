@@ -879,6 +879,22 @@ def diagnostic_messages(
         inactivity_timeout=15.0,
     )
 
+    # If imports are stale, leanclient's auto-rebuild has fired (didClose +
+    # didOpen with dependencyBuildMode="once") but get_diagnostics returned
+    # before the rebuild completed.  Wait briefly for the auto-rebuild
+    # notifications to be sent, then retry to pick up the post-rebuild result.
+    if any(
+        "Imports are out of date" in d.get("message", "")
+        for d in result.diagnostics
+    ):
+        time.sleep(0.5)
+        result = client.get_diagnostics(
+            rel_path,
+            start_line=start_line_0,
+            end_line=end_line_0,
+            inactivity_timeout=30.0,
+        )
+
     return _process_diagnostics(result.diagnostics, result.success)
 
 
